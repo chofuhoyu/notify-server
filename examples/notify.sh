@@ -4,18 +4,9 @@ message="$2"
 event="$3"
 
 case "$event" in
-  stop)
-    mac_sound="Frog"
-    win_sound="Default"
-    ;;
-  permission-request)
-    mac_sound="Hero"
-    win_sound="SMS"
-    ;;
-  *)
-    mac_sound=""
-    win_sound=""
-    ;;
+  stop)         mac_sound="Frog" ;;
+  permission-request) mac_sound="Hero" ;;
+  *)            mac_sound="" ;;
 esac
 
 json_escape() {
@@ -26,12 +17,7 @@ json_escape() {
 
 title_json=$(json_escape "$title")
 msg_json=$(json_escape "$message")
-
-if [ -n "$win_sound" ]; then
-  body="{\"title\":\"$title_json\",\"message\":\"$msg_json\",\"sound\":\"$win_sound\"}"
-else
-  body="{\"title\":\"$title_json\",\"message\":\"$msg_json\"}"
-fi
+body="{\"title\":\"$title_json\",\"message\":\"$msg_json\"}"
 
 case "$(uname -s)" in
   Darwin)

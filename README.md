@@ -1,18 +1,14 @@
 # notify-server
 
-在 Windows 本机运行的 HTTP 通知服务，通过 [BurntToast](https://github.com/Windos/BurntToast) PowerShell 模块发送 Windows 桌面通知。
+在 Windows 本机运行的 HTTP 通知服务，通过原生 Windows Toast API 发送桌面通知。
 
 ## 背景
 
-WSL2 的 `binfmt_misc` interop 在某些版本中存在 bug，导致 WSL 侧无法直接调用 Windows 原生通知。网络栈的稳定性通常优于 interop，因此本工具选择通过 HTTP 请求来转发通知：WSL2 内通过 `curl` 向 Windows 本机发送请求，由 `notify-server` 调用 PowerShell + BurntToast 弹出通知。
+WSL2 的 `binfmt_misc` interop 在某些版本中存在 bug，导致 WSL 侧无法直接调用 Windows 原生通知。网络栈的稳定性通常优于 interop，因此本工具选择通过 HTTP 请求来转发通知：WSL2 内通过 `curl` 向 Windows 本机发送请求，由 `notify-server` 使用 Windows Toast API 弹出通知。
 
 ## 依赖
 
-**必需安装 [BurntToast](https://www.powershellgallery.com/packages/BurntToast) PowerShell 模块**，否则通知无法发送。
-
-```powershell
-Install-Module -Name BurntToast -Force
-```
+无外部运行时依赖。所有功能通过 [winrt-toast-reborn](https://crates.io/crates/winrt-toast-reborn) 静态链接实现。
 
 ## 安装
 
@@ -41,15 +37,18 @@ curl -s -X POST http://localhost:6960/notify \
   -d '{"title":"标题","message":"通知内容"}'
 ```
 
-带声音：
+## API
 
-```bash
-curl -s -X POST http://localhost:6960/notify \
-  -H "Content-Type: application/json" \
-  -d '{"title":"Claude Code","message":"处理完成","sound":"Default"}'
-```
+`POST /notify`，Content-Type: `application/json`。
 
-`sound` 可选值：Default, IM, Mail, Reminder, SMS, Alarm, Alarm2-10, Call, Call2-10。
+请求体字段：
+
+| 字段 | 类型 | 必填 | 说明 |
+|---|---|---|---|
+| `title` | string | 是 | 通知标题 |
+| `message` | string | 是 | 通知正文 |
+
+请求体中允许携带额外字段（如 `sound`），会被忽略。
 
 ## 与 Claude Code 集成
 
