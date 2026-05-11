@@ -24,8 +24,6 @@ struct Cli {
 struct NotifyRequest {
     title: String,
     message: String,
-    #[serde(default)]
-    sound: Option<String>,
 }
 
 fn main() {
