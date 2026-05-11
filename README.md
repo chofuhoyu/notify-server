@@ -29,6 +29,8 @@ notify-server -l 127.0.0.1:8080 -p "C:\path\to\icon.png"
 notify-server --help
 ```
 
+由于本项目的设计初衷是与 Claude Code 集成，默认图标会指向 `%USERPROFILE%\.dotfiles\icon\claude_code.png`。可通过 `-p` 参数指定其他图标。
+
 启动后，通过 HTTP POST 发送通知：
 
 ```bash
