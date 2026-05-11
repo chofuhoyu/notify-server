@@ -4,7 +4,7 @@ version = "0.1.2"
 edition = "2024"
 description = "Windows desktop notification HTTP server powered by BurntToast — designed for WSL2 interop"
 license = "MIT"
-repository = "https://github.com/ryohai/notify-server"
+repository = "https://github.com/chofuhoyu/notify-server"
 
 [dependencies]
 clap = { version = "4", features = ["derive"] }
