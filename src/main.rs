@@ -1,6 +1,21 @@
+use clap::Parser;
 use serde::Deserialize;
 use std::env;
 use std::process::Command;
+
+/// HTTP server that shows Windows desktop notifications via BurntToast.
+/// Intended to receive requests from WSL2 when binfmt interop is broken.
+#[derive(Parser)]
+#[command(name = "notify-server", version)]
+struct Cli {
+    /// Listen address (IPv4 only, localhost recommended)
+    #[arg(short = 'l', long, default_value = "127.0.0.1:6960")]
+    listen: String,
+
+    /// Path to the notification icon (.png)
+    #[arg(short = 'p', long)]
+    icon: Option<String>,
+}
 
 #[derive(Deserialize)]
 struct NotifyRequest {
@@ -11,14 +26,18 @@ struct NotifyRequest {
 }
 
 fn main() {
-    let userprofile =
-        env::var("USERPROFILE").expect("USERPROFILE not set — not running on Windows?");
-    let icon = format!("{userprofile}\\.dotfiles\\icon\\claude_code.png");
+    let cli = Cli::parse();
 
-    let server = tiny_http::Server::http("127.0.0.1:6960")
-        .expect("Failed to bind to 127.0.0.1:6960");
-    println!("notify-server listening on http://127.0.0.1:6960");
-    println!("icon path: {icon}");
+    let icon = cli.icon.unwrap_or_else(|| {
+        let up = env::var("USERPROFILE").expect("USERPROFILE not set — not running on Windows?");
+        format!("{up}\\.dotfiles\\icon\\claude_code.png")
+    });
+
+    let server =
+        tiny_http::Server::http(&cli.listen).expect("Failed to bind — port already in use?");
+    println!("notify-server v{}", env!("CARGO_PKG_VERSION"));
+    println!("listening on http://{}", cli.listen);
+    println!("icon: {icon}");
 
     for mut request in server.incoming_requests() {
         if request.url() != "/notify" || request.method() != &tiny_http::Method::Post {
