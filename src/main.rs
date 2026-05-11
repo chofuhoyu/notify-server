@@ -12,8 +12,9 @@ struct Cli {
     #[arg(short = 'l', long, default_value = "127.0.0.1:6960")]
     listen: String,
 
-    /// Path to the notification icon (.png)
-    #[arg(short = 'p', long)]
+    /// Path to the notification icon (.png), defaults to
+    /// %USERPROFILE%\.dotfiles\icon\claude_code.png
+    #[arg(short = 'p', long, verbatim_doc_comment)]
     icon: Option<String>,
 }
 
