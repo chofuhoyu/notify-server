@@ -1,7 +1,9 @@
 use clap::Parser;
 use serde::Deserialize;
 use std::env;
-use std::process::Command;
+use std::sync::Mutex;
+use winrt_toast_reborn::content::image::ImagePlacement;
+use winrt_toast_reborn::{Image, Text, Toast, ToastDuration, ToastManager};
 
 /// HTTP server that shows Windows desktop notifications via BurntToast.
 /// Intended to receive requests from WSL2 when binfmt interop is broken.
@@ -34,6 +36,8 @@ fn main() {
         format!("{up}\\.dotfiles\\icon\\claude_code.png")
     });
 
+    let manager = Mutex::new(ToastManager::new(ToastManager::POWERSHELL_AUM_ID));
+
     let server =
         tiny_http::Server::http(&cli.listen).expect("Failed to bind — port already in use?");
     println!("notify-server v{}", env!("CARGO_PKG_VERSION"));
@@ -62,7 +66,7 @@ fn main() {
             }
         };
 
-        match notify(&req, &icon) {
+        match notify(&manager, &req, &icon) {
             Ok(()) => respond(request, 200, r#"{"status":"ok"}"#),
             Err(e) => {
                 let msg = format!(r#"{{"status":"error","message":"{}"}}"#, e);
@@ -81,33 +85,24 @@ fn respond(request: tiny_http::Request, status: u16, body: &str) {
     let _ = request.respond(resp);
 }
 
-fn notify(req: &NotifyRequest, icon: &str) -> Result<(), String> {
-    let title_esc = req.title.replace('\'', "''");
-    let msg_esc = req.message.replace('\'', "''");
-    let icon_esc = icon.replace('\'', "''");
+fn notify(manager: &Mutex<ToastManager>, req: &NotifyRequest, icon: &str) -> Result<(), String> {
+    let image = Image::new_local(icon)
+        .map_err(|e| format!("failed to load icon: {e}"))?
+        .with_placement(ImagePlacement::AppLogoOverride);
 
-    let mut ps_cmd = format!(
-        "New-BurntToastNotification -Text '{title}', '{msg}' -AppLogo '{icon}'",
-        title = title_esc,
-        msg = msg_esc,
-        icon = icon_esc,
-    );
+    let mut toast = Toast::new();
+    toast
+        .text1(&req.title)
+        .text2(Text::new(&req.message))
+        .image(2, image)
+        .duration(ToastDuration::Short);
 
-    if let Some(ref sound) = req.sound {
-        let sound_esc = sound.replace('\'', "''");
-        ps_cmd.push_str(&format!(" -Sound '{sound_esc}'"));
-    }
+    manager
+        .lock()
+        .map_err(|e| format!("lock error: {e}"))?
+        .show(&toast)
+        .map_err(|e| format!("failed to show toast: {e}"))?;
 
-    let output = Command::new("pwsh.exe")
-        .args(&["-NoProfile", "-NonInteractive", "-Command", &ps_cmd])
-        .output()
-        .map_err(|e| format!("failed to spawn pwsh.exe: {e}"))?;
-
-    if output.status.success() {
-        println!("  -> sent: '{}'", req.title);
-        Ok(())
-    } else {
-        let stderr = String::from_utf8_lossy(&output.stderr);
-        Err(format!("pwsh error: {stderr}"))
-    }
+    println!("  -> sent: '{}'", req.title);
+    Ok(())
 }
