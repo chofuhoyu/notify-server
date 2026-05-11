@@ -1,6 +1,6 @@
 [package]
 name = "notify-server"
-version = "0.2.0"
+version = "0.2.1"
 edition = "2024"
 description = "Windows desktop notification HTTP server powered by BurntToast — designed for WSL2 interop"
 license = "MIT"
